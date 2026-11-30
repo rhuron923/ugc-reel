@@ -17,6 +17,7 @@ captions.json:
 
 pos: "top" (default) or "bottom" (product-name line under the pack). "\\n" in text is a manual line break.
 box: true draws an opaque dark box behind the line (used to cover stray burned-in text in a take).
+"box_color" / "box_text_color" (optional, spec level, "RRGGBB"): colours for boxed lines; default black box, white text.
 Canvas is 720x1280 (9:16). For other aspects pass "play_res": [w, h].
 """
 import json, sys
@@ -36,6 +37,11 @@ def main():
     top = int(spec.get("top_margin", 180))
     bottom = int(spec.get("bottom_margin", 320))
     w, h = spec.get("play_res", [720, 1280])
+    def ass_col(hexrgb):
+        h = hexrgb.lstrip("#")
+        return f"&H00{h[4:6]}{h[2:4]}{h[0:2]}".upper()
+    bc = ass_col(spec.get("box_color", "000000"))
+    btc = ass_col(spec.get("box_text_color", "FFFFFF"))
     caps = spec.get("captions") or sys.exit("make-ass.py: no captions")
     out = [
         "[Script Info]", "ScriptType: v4.00+", f"PlayResX: {w}", f"PlayResY: {h}", "WrapStyle: 0",
@@ -45,8 +51,8 @@ def main():
         "Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
         f"Style: Top,{font},{size},&H00FFFFFF,&H00FFFFFF,&H00301A14,&H90000000,-1,0,0,0,100,100,0,0,1,6,3,8,44,44,{top},1",
         f"Style: Bottom,{font},{size},&H00FFFFFF,&H00FFFFFF,&H00301A14,&H90000000,-1,0,0,0,100,100,0,0,1,6,3,2,44,44,{bottom},1",
-        f"Style: TopBox,{font},{size},&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,3,14,0,8,44,44,{top},1",
-        f"Style: BottomBox,{font},{size},&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,3,14,0,2,44,44,{bottom},1",
+        f"Style: TopBox,{font},{size},{btc},{btc},{bc},{bc},-1,0,0,0,100,100,0,0,3,14,0,8,44,44,{top},1",
+        f"Style: BottomBox,{font},{size},{btc},{btc},{bc},{bc},-1,0,0,0,100,100,0,0,3,14,0,2,44,44,{bottom},1",
         "", "[Events]",
         "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
     ]

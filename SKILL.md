@@ -64,6 +64,8 @@ On yes: `bash "$BIN/doctor.sh" --install` and show the result. On Windows, if a 
 
 ### 3. Connect Enhancor (their own account, their own key)
 
+**Editing-only users skip this part.** If the user says they only want to edit, caption or resize videos they already have (Route D and Stage 6 never call Enhancor), say in one line that Enhancor is only needed to generate new footage and can be connected later with `setup-key`, then go to part 4. The Environment gate treats a missing key as non-blocking for them.
+
 Explain in four lines: they need an Enhancor account with credits; the API key is at **https://app.enhancor.ai/api-dashboard**; the key is stored in the macOS Keychain (on Linux and Windows, in `~/.config/ugc-reel/enhancor.key`, readable only by them) by one command that asks for it with hidden input and tests it for free; it is never typed into chat, never printed, and never written into any project file.
 
 Then ask them to run, in a real terminal window (in the desktop app, offer to open a terminal tab for them; on Windows it must be a **Git Bash** window, and the path is the forward-slash form under `~/.claude/skills/`):

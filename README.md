@@ -4,7 +4,92 @@ A Claude Code skill that turns a reference reel (or a list of beats you typed) i
 
 You answer a short intake, edit a preview, say `generate` once, and get back a finished vertical reel plus a clean no-caption master in a dated folder. The whole script lives in burned-in captions. There is no voiceover and no lip-sync, which is a big part of what keeps AI footage believable.
 
-If you are skimming, read "What it costs" below and the Enhancor step in Setup. The rest can wait until your first run.
+It also works as a plain video editor for footage you already have: trim a clip, add captions, resize it for Reels, TikTok, Stories or the feed, and get a few caption variants to test. That part is free, needs no Enhancor account, and is covered first in **Quick start: editing videos you already have** below.
+
+If you are skimming and only want to edit videos, read the Quick start and "For teammates". If you also want to generate new AI footage, read "What it costs" and the Enhancor step in Setup. The rest can wait until your first run.
+
+## Quick start: editing videos you already have
+
+This is the part most of the team will use day to day. You give Claude a video (a phone clip, a creator video, an old ad, b-roll) and tell it what you want in plain English. Everything runs on your own computer with ffmpeg. Nothing is uploaded, posted or published, and no credits are spent.
+
+**What it can do with an existing video**
+
+| You want | What to say to Claude | What you get |
+|---|---|---|
+| Captions burned in | "Add captions to this video: *[your lines]*" or "write the captions for me" | A captioned MP4 plus a clean no-caption copy |
+| Cut a dead start or end | "Trim the first 2 seconds" / "cut it at 0:12" | A trimmed copy (the original is never touched) |
+| Vertical for Reels / TikTok / Stories | "Make it 9:16" | 1080x1920 (or 720x1280 for small sources), cropped or fitted over a blurred background |
+| Square or 4:5 for the feed | "Make a square version" / "make a 4:5 for the IG feed" | 1080x1080 or 1080x1350 with captions re-placed for that size |
+| Several versions to test | "Give me 4 caption variants testing different hooks" | One video per variant, same body captions, different opening line |
+| Keep or remove the sound | "Keep the original audio" / "strip the audio" | Audio kept, or a silent cut (ads default to silent) |
+| Cover old text or a watermark | "There's old text at the top, cover it" | Captions drawn on a solid box over it |
+
+**A typical session**
+
+1. Open Claude Code (desktop app or terminal) in any folder and type `/ugc-reel`.
+2. Say something like: *"I have an existing video I want to caption for an Instagram Reel. Here's the file: `C:\Users\you\Videos\pour-over.mp4`. Just one version, keep the audio."* Saying "existing video" up front sends the skill straight to its editing route (Route D) and skips everything about generation.
+3. Claude looks at the clip (length, size, the shots in it, any speech or text already on it) and asks only what applies: keep the audio, cover old text, trim a slow start, whether a person on screen is cleared to appear in ads.
+4. It shows you a caption sheet: each caption's text and the seconds it is on screen. Edit anything in plain words ("make the second line shorter", "move the last caption to 8 seconds"). Nothing renders until you type **render**.
+5. You get the finished files in a dated folder (by default `<UGC Library>/campaigns/<date - brand - product>/`, or any folder you name): `YYYYMMDD - Hook v1.mp4` with captions and `YYYYMMDD - Hook v1 (no captions).mp4` without. Ask for another size and it makes that too.
+
+**Good to know**
+
+- **One version is fine.** The skill defaults to four caption variants because it was built for ad testing. For a normal post, say "just one version".
+- **Organic posts vs. ads.** For a normal social post you can stop once you have the files. "Approved for testing" (the ad-name filing and the naming sheet, Stage 6) and the Meta upload sheet are only for paid ads. Don't say "approved for testing" unless the cut is going into Meta Ads.
+- **Caption style.** Captions are white bold text with a dark outline (Montserrat if installed, otherwise Arial Bold), at the top of the frame, with the product name at the bottom when the pack is on screen. They are written in a casual creator voice and follow Grace's claims rules from the brand profile (no stats, no medical claims, no prices). If you give Claude your exact words, it uses them as written and tells you if a line breaks a claims rule.
+- **Positions.** Ask for "captions at the bottom", "bigger captions" or "move the crop up so her face stays in" and it adjusts and shows you stills before re-rendering.
+- **Several clips** can be done in one session; each gets its own set of files.
+- **Your original is never overwritten.** New edits get a new version number (v2, v3...), and older versions move to `Previous versions/` in the campaign folder.
+- **Links work too.** Paste a TikTok, Reel or YouTube Short link and it downloads the clip with yt-dlp (only use videos you have the rights to).
+
+**Running the editing scripts yourself (optional)**
+
+Claude runs these for you; they are here for anyone who wants to script a quick resize. Run them in **Git Bash** on Windows (or Terminal on a Mac).
+
+```bash
+B=~/.claude/skills/ugc-reel/bin
+
+# Resize to 9:16 for Reels/TikTok, no captions, keep the audio
+bash $B/reformat.sh "in.mp4" none "out 9x16.mp4" --size 1080x1920
+
+# Square for the feed; fit the whole frame over a blurred copy instead of cropping
+bash $B/reformat.sh "in.mp4" none "out square.mp4" --size 1080x1080 --mode pad
+
+# 4:5 for the Instagram feed, trimmed to 1.5 s–14 s, crop window nudged toward the top, silent
+bash $B/reformat.sh "in.mp4" none "out 4x5.mp4" --size 1080x1350 --y 0.3 --start 1.5 --end 14 --audio strip
+
+# Preview the crop as four stills before encoding anything
+bash $B/reformat.sh "in.mp4" none --preview ./crop-check --size 1080x1080
+
+# Burn captions from a caption file (format below); caption size adapts to --size.
+# The script's default margins are tight feed margins, so for 9:16 posts push captions clear of the app buttons:
+bash $B/reformat.sh "in.mp4" caps.json "out captioned.mp4" --size 1080x1920 --top-margin 270 --bottom-margin 480
+```
+
+Options: `--size WxH`, `--mode crop|pad`, `--x` / `--y` (crop position, 0 to 1; 0.5 is centred), `--start` / `--end` (seconds), `--audio keep|strip`, `--cap-size`, `--top-margin`, `--bottom-margin`, `--crf 18|19|20`. The script refuses to overwrite an existing file. A caption file is a small JSON list of lines with start and end times:
+
+```json
+{
+  "font": "Montserrat", "size": 60, "play_res": [720, 1280],
+  "captions": [
+    {"start": 0.3, "end": 2.6, "pos": "top", "text": "my morning cup\nactually does something"},
+    {"start": 4.8, "end": 7.6, "pos": "bottom", "text": "Grace Coffee"}
+  ]
+}
+```
+
+`\n` breaks a line, `"pos"` is `top` or `bottom`, and `"box": true` on a line puts it on a solid box (`"box_color"` / `"box_text_color"` at the top level set its colours, e.g. `"FFFFFF"` / `"000000"` for black text on white). More recipes (jump cuts, speed-ups, frame grabs) are in `references/assembly.md`.
+
+**Common sizes**
+
+| Where it's posted | Size | Say |
+|---|---|---|
+| Reels, TikTok, Stories, Shorts | 1080x1920 (9:16) | "9:16" / "vertical" |
+| Instagram / Facebook feed | 1080x1350 (4:5) | "4:5" |
+| Square feed post | 1080x1080 (1:1) | "square" |
+| Grace's Meta feed ads | 1100x1080 | "feed version for ads" (the ad default) |
+
+Keep text out of the top and bottom ~15% of a 9:16 video if it will be posted to TikTok or Reels; the app's buttons and caption sit there. When Claude makes the 9:16 cut through the skill, its caption margins already allow for this; when you run `reformat.sh` yourself, pass the `--top-margin` / `--bottom-margin` shown above.
 
 ## What to expect
 
@@ -65,10 +150,21 @@ The skill lives in a private GitHub repo: https://github.com/rhuron923/ugc-reel 
    git clone https://github.com/rhuron923/ugc-reel.git ~/.claude/skills/ugc-reel
    ```
 
-   Then open Claude Code and type `/ugc-reel`. Onboarding checks your tools and connects your Enhancor key (Setup steps 2 and 3 above).
+   You need Claude Code (the desktop app's Code tab or the `claude` command) and, on Windows, Git for Windows (which gives you Git Bash; https://git-scm.com/download/win). Then open Claude Code and type `/ugc-reel`. Onboarding checks your tools and offers to install ffmpeg, yt-dlp, jq, Python and whisper (Setup step 2 above); say yes. If a tool still shows as missing afterwards, close and reopen Claude Code.
+
+   **Only editing existing videos?** Skip the Enhancor step: tell Claude "I only want to edit existing videos, skip Enhancor". Enhancor is only needed to generate new AI footage, and you can connect it later with Setup step 3.
 2. **Use the shared library, don't make a new one.** Grace's brand profile, playbooks, templates and campaigns live in Ryan's OneDrive folder `UGC Library`. Once Ryan shares it with you, open it in OneDrive on the web and choose "Add shortcut to My files" so it syncs to your computer. When onboarding asks where to keep the library, give it that synced folder's path. The skill then finds `brand.md` there and skips the brand interview.
 3. **Ad naming sheet.** Approving cuts for testing reads and writes the "Grace Coffee Test Name Generator" Google Sheet. You need edit access to it and the Google Sheets connector enabled in Claude.
 4. **Updates.** `git -C ~/.claude/skills/ugc-reel pull` picks up changes. Don't edit the installed copy directly; send changes to Ryan or open a pull request.
+5. **First edit.** Type `/ugc-reel` and say "I have an existing video to caption", then follow the Quick start above.
+
+**If something goes wrong**
+
+- *"no ffmpeg with libass found"*: the captions need an ffmpeg build with libass. On Windows run `winget install -e --id Gyan.FFmpeg --source winget`, then restart Claude Code. On a Mac, `brew install ffmpeg-full`.
+- *Python errors or "python3 not found" on Windows*: install Python with `winget install -e --id Python.Python.3.12 --source winget`; the `python3` that ships in Windows is only a Store shortcut.
+- *Commands behave strangely on Windows*: run them in **Git Bash**, not PowerShell or Command Prompt.
+- *"already exists; never overwrite"*: that is on purpose. Pick a new file name or ask Claude for a new version.
+- Run `bash ~/.claude/skills/ugc-reel/bin/doctor.sh` at any time to see what is installed and what is missing.
 
 Each person's Enhancor key stays on their own machine and is never in the repo. Generation bills whichever Enhancor account that key belongs to.
 
